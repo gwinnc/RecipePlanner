@@ -1,0 +1,2 @@
+alter table public.meal_plan_entries
+drop constraint if exists meal_plan_entries_household_id_planned_date_meal_type_key;

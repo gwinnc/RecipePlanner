@@ -20,6 +20,17 @@ let activeTag = 'All recipes'
 let searchTerm = ''
 let ratingFilter = 'all'
 let busy = false
+let currentPage = 'recipes'
+let plannedMeals = []
+let manualGroceryItems = []
+let groceryChecks = new Set()
+let groceryStaples = new Set()
+let groceryItemStores = new Map()
+let groceryBuyAsNotes = new Map()
+let showUsuallyHave = false
+let planStartDate = getPlanStartDate()
+const defaultGroceryStore = 'Whole Foods'
+const groceryStores = [defaultGroceryStore, 'Kroger', "BJ's", 'Publix', 'Target', 'Trader Joe’s', 'Ellwood Thompson’s', 'Glen Allen Market', 'Good Foods', 'Wal-Mart', 'Amazon']
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -68,6 +79,17 @@ function showMessage(message, type = 'error') {
   element.hidden = false
 }
 
+function showDialogMessage(dialog, message, type = 'error') {
+  const element = dialog.querySelector('.dialog-message')
+  if (!element) {
+    showMessage(message, type)
+    return
+  }
+  element.textContent = message
+  element.className = `dialog-message app-message ${type}`
+  element.hidden = false
+}
+
 function setBusy(value) {
   busy = value
   document.querySelectorAll('button[type="submit"]').forEach((button) => {
@@ -91,7 +113,7 @@ function renderHouseholdSetup() {
 }
 
 function renderShell() {
-  app.innerHTML = `<header class="topbar"><a class="brand" href="#recipes" aria-label="Gather home"><span class="brand-mark">g</span><span>gather<span class="brand-period">.</span></span></a><div class="topbar-right"><span class="household-label"><span class="online-dot"></span>${escapeHtml(household.name)}</span>${themeControl()}${householdRole === 'owner' ? '<button class="button button-secondary invite-button" id="invite-household" type="button">Invite family</button>' : ''}<span class="avatar" title="${escapeHtml(session.user.email)}">${escapeHtml((session.user.email || 'U').slice(0, 1).toUpperCase())}</span><button class="sign-out-button" id="sign-out" type="button">Sign out</button></div></header><div class="layout"><aside class="sidebar" aria-label="Main navigation"><p class="nav-heading">YOUR KITCHEN</p><button class="nav-item active" type="button"><span class="nav-icon">▤</span>Recipes<span class="nav-count" id="recipe-count">0</span></button><button class="nav-item upcoming" type="button" title="Coming soon"><span class="nav-icon">▦</span>Meal plan<span class="soon-label">SOON</span></button><button class="nav-item upcoming" type="button" title="Coming soon"><span class="nav-icon">☷</span>Grocery list<span class="soon-label">SOON</span></button><div class="sidebar-note"><span class="note-icon">✳</span><p>Recipes are shared securely with members of your kitchen.</p></div></aside><main class="main-content"><div id="app-message" class="app-message" hidden></div><div class="page-heading"><div><p class="eyebrow">A LITTLE INSPIRATION, EVERY DAY</p><h1>Your recipes</h1><p class="page-subtitle">All the good things you love to cook, in one place.</p></div><button class="button button-primary" id="add-recipe" type="button"><span aria-hidden="true">＋</span> Add a recipe</button></div><div class="toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><input id="recipe-search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients"></label><label class="rating-filter-label">Rating<select id="rating-filter" aria-label="Filter by rating"><option value="all">Any rating</option><option value="4">4 stars & up</option><option value="3">3 stars & up</option><option value="5">5 stars</option><option value="unrated">Not rated</option></select></label><span class="result-count" id="result-count"></span></div><div class="tag-filters" id="tag-filters" aria-label="Filter by tag"></div><section class="recipe-grid" id="recipe-grid" aria-live="polite"></section><p class="save-status" id="save-status">Synced with your household</p></main></div><dialog id="recipe-dialog" class="recipe-dialog"></dialog><dialog id="detail-dialog" class="recipe-dialog detail-dialog"></dialog><dialog id="invite-dialog" class="recipe-dialog"></dialog>`
+  app.innerHTML = `<header class="topbar"><a class="brand" href="#recipes" aria-label="Gather home"><span class="brand-mark">g</span><span>gather<span class="brand-period">.</span></span></a><div class="topbar-right"><span class="household-label"><span class="online-dot"></span>${escapeHtml(household.name)}</span>${themeControl()}${householdRole === 'owner' ? '<button class="button button-secondary invite-button" id="invite-household" type="button">Invite family</button>' : ''}<span class="avatar" title="${escapeHtml(session.user.email)}">${escapeHtml((session.user.email || 'U').slice(0, 1).toUpperCase())}</span><button class="sign-out-button" id="sign-out" type="button">Sign out</button></div></header><nav class="mobile-navigation" aria-label="Main navigation"><button class="mobile-nav-item active" type="button" data-page="recipes">Recipes</button><button class="mobile-nav-item" type="button" data-page="planner">Meal plan</button><button class="mobile-nav-item" type="button" data-page="grocery">Grocery list</button></nav><div class="layout"><aside class="sidebar" aria-label="Main navigation"><p class="nav-heading">YOUR KITCHEN</p><button class="nav-item active" type="button" data-page="recipes"><span class="nav-icon">▤</span>Recipes<span class="nav-count" id="recipe-count">${recipes.length}</span></button><button class="nav-item" type="button" data-page="planner"><span class="nav-icon">▦</span>Meal plan</button><button class="nav-item" type="button" data-page="grocery"><span class="nav-icon">☷</span>Grocery list</button><div class="sidebar-note"><span class="note-icon">✳</span><p>Recipes are shared securely with members of your kitchen.</p></div></aside><main class="main-content" id="main-content"></main></div><dialog id="recipe-dialog" class="recipe-dialog"></dialog><dialog id="detail-dialog" class="recipe-dialog detail-dialog"></dialog><dialog id="invite-dialog" class="recipe-dialog"></dialog><dialog id="plan-dialog" class="recipe-dialog"></dialog><dialog id="prep-task-dialog" class="recipe-dialog"></dialog>`
 }
 
 async function loadHousehold() {
@@ -174,7 +196,17 @@ async function compressRecipeImage(file) {
 }
 
 function renderWorkspace() {
+  currentPage = 'recipes'
   renderShell()
+  document.querySelectorAll('[data-page]').forEach((button) => {
+    button.addEventListener('click', () => showPage(button.dataset.page))
+  })
+  document.querySelector('#invite-household')?.addEventListener('click', openInviteDialog)
+  renderRecipePage()
+}
+
+function renderRecipePage() {
+  document.querySelector('#main-content').innerHTML = `<div id="app-message" class="app-message" hidden></div><div class="page-heading"><div><p class="eyebrow">A LITTLE INSPIRATION, EVERY DAY</p><h1>Your recipes</h1><p class="page-subtitle">All the good things you love to cook, in one place.</p></div><button class="button button-primary" id="add-recipe" type="button"><span aria-hidden="true">＋</span> Add a recipe</button></div><div class="toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><input id="recipe-search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients"></label><label class="rating-filter-label">Rating<select id="rating-filter" aria-label="Filter by rating"><option value="all">Any rating</option><option value="4">4 stars & up</option><option value="3">3 stars & up</option><option value="5">5 stars</option><option value="unrated">Not rated</option></select></label><span class="result-count" id="result-count"></span></div><div class="tag-filters" id="tag-filters" aria-label="Filter by tag"></div><section class="recipe-grid" id="recipe-grid" aria-live="polite"></section><p class="save-status" id="save-status">Synced with your household</p>`
   renderRecipes()
   document.querySelector('#add-recipe').addEventListener('click', () => openRecipeForm())
   document.querySelector('#recipe-search').addEventListener('input', (event) => {
@@ -204,7 +236,685 @@ function renderWorkspace() {
       openRecipeDetails(event.target.dataset.open)
     }
   })
-  document.querySelector('#invite-household')?.addEventListener('click', openInviteDialog)
+}
+
+function getPlanStartDate(date = new Date()) {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12)
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  return toDateKey(monday)
+}
+
+function toDateKey(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function addDays(dateKey, days) {
+  const date = new Date(`${dateKey}T12:00:00`)
+  date.setDate(date.getDate() + days)
+  return toDateKey(date)
+}
+
+function getRepeatDates(startDate, endDate, repeatMode, weekdays = []) {
+  if (repeatMode === 'once') return [startDate]
+  const dates = []
+  for (let date = startDate; date <= endDate; date = addDays(date, 1)) {
+    const weekday = new Date(`${date}T12:00:00`).getDay()
+    if (repeatMode === 'once' || repeatMode === 'daily' || weekdays.includes(weekday)) dates.push(date)
+  }
+  return dates
+}
+
+function formatPlanDate(dateKey, options = { weekday: 'long', month: 'short', day: 'numeric' }) {
+  return new Intl.DateTimeFormat(undefined, options).format(new Date(`${dateKey}T12:00:00`))
+}
+
+async function showPage(page) {
+  currentPage = page
+  document.querySelectorAll('[data-page]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.page === page)
+  })
+  if (page === 'recipes') {
+    renderRecipePage()
+    return
+  }
+  try {
+    await loadPlannedMeals()
+    if (page === 'planner') renderMealPlanner()
+    else {
+      await loadGroceryState()
+      renderGroceryList()
+    }
+  } catch (error) {
+    console.error(`Could not load ${page === 'planner' ? 'meal plan' : 'grocery list'}:`, error)
+    document.querySelector('#main-content').innerHTML = `<div id="app-message" class="app-message" role="alert">Could not load the ${page === 'planner' ? 'meal plan' : 'grocery list'}: ${escapeHtml(error.message)}. Confirm that the required Supabase migrations have been applied.</div>`
+  }
+}
+
+async function loadPlannedMeals() {
+  const endDate = addDays(planStartDate, 13)
+  const { data, error } = await supabase.from('meal_plan_entries').select('*').eq('household_id', household.id).gte('planned_date', planStartDate).lte('planned_date', endDate).order('planned_date').order('meal_type')
+  if (error) throw error
+  plannedMeals = data
+}
+
+function escapeIcsText(value) {
+  return String(value || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;')
+}
+
+function foldIcsLine(line) {
+  const encoder = new TextEncoder()
+  const lines = []
+  let current = ''
+  let byteLength = 0
+  for (const character of line) {
+    const characterLength = encoder.encode(character).length
+    if (byteLength + characterLength > 75) {
+      lines.push(current)
+      current = ` ${character}`
+      byteLength = characterLength + 1
+    } else {
+      current += character
+      byteLength += characterLength
+    }
+  }
+  lines.push(current)
+  return lines.join('\r\n')
+}
+
+function downloadPrepCalendar() {
+  const events = plannedMeals.flatMap((meal) => {
+    const recipe = recipes.find((item) => item.id === meal.recipe_id)
+    return (meal.prep_tasks || [])
+      .filter((task) => !task.completed && !Number.isNaN(new Date(task.due_at).getTime()))
+      .map((task) => ({ meal, task, recipeTitle: recipe?.title || 'Planned meal' }))
+  })
+  if (!events.length) {
+    showMessage('There are no outstanding prep steps to add to your calendar.', 'success')
+    return
+  }
+  const formatCalendarDate = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+  const calendarLines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Gather//Meal Planner//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+  ]
+  for (const { meal, task, recipeTitle } of events) {
+    const dueAt = new Date(task.due_at)
+    const endsAt = new Date(dueAt.getTime() + 15 * 60 * 1000)
+    calendarLines.push(
+      'BEGIN:VEVENT',
+      `UID:${escapeIcsText(task.id)}@gather.local`,
+      `DTSTAMP:${formatCalendarDate(new Date())}`,
+      `DTSTART:${formatCalendarDate(dueAt)}`,
+      `DTEND:${formatCalendarDate(endsAt)}`,
+      `SUMMARY:${escapeIcsText(`Prep: ${task.title}`)}`,
+      `DESCRIPTION:${escapeIcsText(`For ${recipeTitle} (${meal.meal_type}) planned on ${meal.planned_date}.`)}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Upcoming recipe prep step',
+      'TRIGGER:-PT30M',
+      'END:VALARM',
+      'END:VEVENT',
+    )
+  }
+  calendarLines.push('END:VCALENDAR')
+  const calendar = `${calendarLines.map(foldIcsLine).join('\r\n')}\r\n`
+  const url = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `gather-prep-reminders-${planStartDate}.ics`
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  showMessage('Calendar file downloaded with a 30-minute alert for each prep step. Open or import it in your calendar app; available alert options depend on that app.', 'success')
+}
+
+function renderMealPlanner() {
+  const endDate = addDays(planStartDate, 13)
+  document.querySelector('#main-content').innerHTML = `<div id="app-message" class="app-message" hidden></div><div class="page-heading planner-heading"><div><p class="eyebrow">MAKE THE NEXT TWO WEEKS EASIER</p><h1>Meal plan</h1><p class="page-subtitle">Plan the meals you want, then add prep steps like soaking beans the night before.</p></div><div class="planner-heading-actions"><button class="button button-secondary" type="button" id="export-prep-calendar">Add prep to calendar</button><button class="button button-primary" type="button" data-add-meal="${planStartDate}">＋ Add a meal</button></div></div><div class="planner-period"><button class="button button-secondary" type="button" data-period-shift="-14" aria-label="Previous two weeks">← Previous</button><strong>${escapeHtml(formatPlanDate(planStartDate, { month: 'short', day: 'numeric' }))} – ${escapeHtml(formatPlanDate(endDate, { month: 'short', day: 'numeric', year: 'numeric' }))}</strong><button class="button button-secondary" type="button" data-period-shift="14" aria-label="Next two weeks">Next →</button></div><div class="meal-plan-grid">${Array.from({ length: 14 }, (_, index) => renderPlanDay(addDays(planStartDate, index))).join('')}</div><p class="save-status">Your plan is shared with your household.</p>`
+  const main = document.querySelector('#main-content')
+  main.querySelector('#export-prep-calendar').addEventListener('click', downloadPrepCalendar)
+  main.querySelectorAll('[data-period-shift]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      planStartDate = addDays(planStartDate, Number(button.dataset.periodShift))
+      await showPage('planner')
+    })
+  })
+  main.onclick = handlePlannerClick
+  main.onchange = handlePlannerChange
+}
+
+function renderPlanDay(dateKey) {
+  const mealOrder = { breakfast: 0, lunch: 1, dinner: 2 }
+  const meals = plannedMeals.filter((meal) => meal.planned_date === dateKey).sort((a, b) => mealOrder[a.meal_type] - mealOrder[b.meal_type])
+  return `<section class="plan-day"><header><h2>${escapeHtml(formatPlanDate(dateKey))}</h2><span>${meals.length} ${meals.length === 1 ? 'meal' : 'meals'}</span></header>${meals.length ? meals.map(renderPlannedMeal).join('') : '<p class="plan-day-empty">No meals planned</p>'}<button class="text-button plan-add-meal" type="button" data-add-meal="${dateKey}">＋ Add a meal</button></section>`
+}
+
+function renderPlannedMeal(meal) {
+  const recipe = recipes.find((item) => item.id === meal.recipe_id)
+  const tasks = [...(meal.prep_tasks || [])].sort((a, b) => new Date(a.due_at) - new Date(b.due_at))
+  return `<article class="planned-meal"><div class="planned-meal-heading"><div><span class="meal-type-label">${escapeHtml(meal.meal_type)}</span><h3>${escapeHtml(recipe?.title || 'Recipe unavailable')}</h3></div><button class="icon-button small-icon-button" type="button" data-edit-meal="${escapeHtml(meal.id)}" aria-label="Edit planned meal">⋯</button></div><p class="planned-meal-meta">${meal.multiplier}×${recipe?.servings ? ` · Serves ${escapeHtml(formatIngredientAmount(recipe.servings * Number(meal.multiplier)))}` : ''}</p>${tasks.length ? `<ul class="planned-prep-list">${tasks.map((task) => `<li class="${task.completed ? 'completed' : ''}"><label><input type="checkbox" data-toggle-prep="${escapeHtml(meal.id)}" data-task-id="${escapeHtml(task.id)}" ${task.completed ? 'checked' : ''}><span>${escapeHtml(task.title)}<small>${escapeHtml(formatPrepDue(task.due_at))}</small></span></label><button type="button" data-delete-prep="${escapeHtml(meal.id)}" data-task-id="${escapeHtml(task.id)}" aria-label="Remove prep task">×</button></li>`).join('')}</ul>` : ''}<div class="planned-meal-actions"><button class="text-button" type="button" data-add-prep="${escapeHtml(meal.id)}">＋ Prep step</button><button class="text-button remove-planned-meal" type="button" data-delete-meal="${escapeHtml(meal.id)}">Remove</button></div></article>`
+}
+
+function formatPrepDue(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? 'Scheduled prep' : new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date)
+}
+
+function openPlanMealDialog(dateKey, existingMeal = null) {
+  const dialog = document.querySelector('#plan-dialog')
+  const selectedRecipeId = existingMeal?.recipe_id || recipes[0]?.id || ''
+  const options = recipes.map((recipe) => `<option value="${escapeHtml(recipe.id)}" ${recipe.id === selectedRecipeId ? 'selected' : ''}>${escapeHtml(recipe.title)}</option>`).join('')
+  const existingSeries = existingMeal?.repeat_group_id
+    ? plannedMeals.filter((meal) => meal.repeat_group_id === existingMeal.repeat_group_id)
+    : existingMeal ? [existingMeal] : []
+  const selectedDate = existingSeries.length ? existingSeries.map((meal) => meal.planned_date).sort()[0] : existingMeal?.planned_date || dateKey
+  const endDate = addDays(planStartDate, 13)
+  const selectedWeekday = new Date(`${selectedDate}T12:00:00`).getDay()
+  const repeatModeValue = existingMeal?.repeat_mode || 'once'
+  const repeatUntil = existingMeal?.repeat_until || (existingSeries.length ? existingSeries.map((meal) => meal.planned_date).sort().at(-1) : selectedDate)
+  const repeatWeekdays = existingMeal?.repeat_weekdays?.length ? existingMeal.repeat_weekdays : [selectedWeekday]
+  let repeatUntilTouched = false
+  const hasSavedRepeatSchedule = Boolean(existingMeal?.repeat_group_id || existingMeal?.repeat_until)
+  const repeatControls = `<label class="field">Repeat<select name="repeat_mode"><option value="once" ${repeatModeValue === 'once' ? 'selected' : ''}>Just this day</option><option value="daily" ${repeatModeValue === 'daily' ? 'selected' : ''}>Every day</option><option value="weekdays" ${repeatModeValue === 'weekdays' ? 'selected' : ''}>Choose weekdays</option></select></label><div class="repeat-range" ${repeatModeValue === 'once' ? 'hidden' : ''}><label class="field">Repeat through<input name="repeat_until" type="date" value="${escapeHtml(repeatUntil)}" min="${escapeHtml(planStartDate)}" max="${escapeHtml(endDate)}"></label><p class="field-hint">Choose dates within the displayed two-week period.</p><fieldset class="weekday-picker" ${repeatModeValue !== 'weekdays' ? 'hidden' : ''}><legend>Repeat on</legend>${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, index) => `<label><input type="checkbox" name="repeat_weekday" value="${index}" ${repeatWeekdays.includes(index) ? 'checked' : ''}><span>${day.slice(0, 3)}</span></label>`).join('')}</fieldset></div>`
+  dialog.innerHTML = `<form id="plan-meal-form" data-meal-id="${escapeHtml(existingMeal?.id || '')}"><div class="dialog-heading"><div><p class="eyebrow">YOUR TWO-WEEK PLAN</p><h2>${existingMeal ? 'Edit planned meal' : 'Add a meal'}</h2></div><button class="icon-button" type="button" data-close aria-label="Close">×</button></div>${existingMeal?.repeat_group_id ? '<p class="field-hint">Repeat changes apply to all dates in this series. Prep steps stay with their existing dates.</p>' : ''}${recipes.length ? `<label class="field">Recipe<select name="recipe_id" required>${options}</select></label>` : '<p class="field-hint">Add a recipe before planning a meal.</p>'}<label class="field">Start date<input name="planned_date" type="date" value="${escapeHtml(selectedDate)}" min="${escapeHtml(planStartDate)}" max="${escapeHtml(endDate)}" required></label>${repeatControls}<label class="field">Meal type<select name="meal_type" required>${['breakfast', 'lunch', 'dinner'].map((type) => `<option value="${type}" ${type === (existingMeal?.meal_type || 'dinner') ? 'selected' : ''}>${type[0].toUpperCase()}${type.slice(1)}</option>`).join('')}</select></label><label class="field">Batch size<select name="multiplier">${[0.5, 1, 1.5, 2, 3, 4].map((value) => `<option value="${value}" ${Number(existingMeal?.multiplier || 1) === value ? 'selected' : ''}>${value}×</option>`).join('')}</select></label><div class="dialog-actions"><button class="button button-secondary" type="button" data-close>Cancel</button><button class="button button-primary" type="submit" ${recipes.length ? '' : 'disabled'}>Save meal</button></div></form>`
+  dialog.querySelector('.dialog-heading').insertAdjacentHTML('afterend', '<div class="dialog-message app-message" hidden></div>')
+  const repeatMode = dialog.querySelector('[name="repeat_mode"]')
+  const repeatUntilInput = dialog.querySelector('[name="repeat_until"]')
+  repeatUntilInput.addEventListener('input', () => {
+    repeatUntilTouched = true
+  })
+  repeatMode.addEventListener('change', () => {
+    const repeatRange = dialog.querySelector('.repeat-range')
+    repeatRange.hidden = repeatMode.value === 'once'
+    dialog.querySelector('.weekday-picker').hidden = repeatMode.value !== 'weekdays'
+    if (repeatMode.value !== 'once' && !repeatUntilTouched && !hasSavedRepeatSchedule) repeatUntilInput.value = endDate
+  })
+  dialog.querySelector('[name="planned_date"]').addEventListener('change', (event) => {
+    if (repeatMode.value === 'once') {
+      const weekday = new Date(`${event.target.value}T12:00:00`).getDay()
+      dialog.querySelectorAll('[name="repeat_weekday"]').forEach((checkbox) => {
+        checkbox.checked = Number(checkbox.value) === weekday
+      })
+    }
+    const repeatUntil = dialog.querySelector('[name="repeat_until"]')
+    if (repeatUntil && repeatUntil.value < event.target.value) repeatUntil.value = event.target.value
+  })
+  dialog.querySelector('#plan-meal-form').addEventListener('submit', handlePlannerSubmit)
+  dialog.showModal()
+}
+
+function openPrepTaskDialog(mealId) {
+  const meal = plannedMeals.find((item) => item.id === mealId)
+  if (!meal) return
+  const dialog = document.querySelector('#prep-task-dialog')
+  dialog.innerHTML = `<form id="prep-task-form" data-meal-id="${escapeHtml(meal.id)}"><div class="dialog-heading"><div><p class="eyebrow">GET AHEAD ON PREP</p><h2>Add prep step</h2></div><button class="icon-button" type="button" data-close aria-label="Close">×</button></div><p class="field-hint">For dried beans, choose “Night before” to schedule soaking the evening before this meal.</p><label class="field">Prep task<input name="title" maxlength="120" required placeholder="e.g. Soak the beans"></label><label class="field">When<select name="timing"><option value="night-before">Night before (7:00 PM)</option><option value="same-day">Same day (8:00 AM)</option><option value="custom">Choose date and time</option></select></label><label class="field custom-prep-time" hidden>Date and time<input name="custom_due" type="datetime-local"></label><div class="dialog-actions"><button class="button button-secondary" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Save prep step</button></div></form>`
+  dialog.querySelector('.dialog-heading').insertAdjacentHTML('afterend', '<div class="dialog-message app-message" hidden></div>')
+  dialog.querySelector('[name="timing"]').addEventListener('change', (event) => {
+    const customTime = dialog.querySelector('.custom-prep-time')
+    customTime.hidden = event.target.value !== 'custom'
+    dialog.querySelector('[name="custom_due"]').required = event.target.value === 'custom'
+  })
+  dialog.querySelector('#prep-task-form').addEventListener('submit', handlePlannerSubmit)
+  dialog.showModal()
+}
+
+async function handlePlannerClick(event) {
+  const addMeal = event.target.closest('[data-add-meal]')
+  if (addMeal) return openPlanMealDialog(addMeal.dataset.addMeal)
+  const editMeal = event.target.closest('[data-edit-meal]')
+  if (editMeal) return openPlanMealDialog('', plannedMeals.find((meal) => meal.id === editMeal.dataset.editMeal))
+  const addPrep = event.target.closest('[data-add-prep]')
+  if (addPrep) return openPrepTaskDialog(addPrep.dataset.addPrep)
+  const deleteMeal = event.target.closest('[data-delete-meal]')
+  if (deleteMeal && window.confirm('Remove this meal from the plan? Its prep steps will also be removed.')) {
+    try {
+      const { error } = await supabase.from('meal_plan_entries').delete().eq('id', deleteMeal.dataset.deleteMeal).eq('household_id', household.id)
+      if (error) throw error
+    } catch (error) {
+      console.error('Could not remove planned meal:', error)
+      showMessage(`Could not remove planned meal: ${error.message}`)
+      return
+    }
+    try {
+      await refreshPlanner()
+    } catch (error) {
+      console.error('Meal removed, but the planner could not be refreshed:', error)
+      showMessage(`Meal removed, but the planner could not be refreshed: ${error.message}`)
+    }
+    return
+  }
+  const deletePrep = event.target.closest('[data-delete-prep]')
+  if (deletePrep) {
+    const meal = plannedMeals.find((item) => item.id === deletePrep.dataset.deletePrep)
+    if (meal) await savePrepTasks(meal, meal.prep_tasks.filter((task) => task.id !== deletePrep.dataset.taskId))
+  }
+}
+
+async function handlePlannerChange(event) {
+  const checkbox = event.target.closest('[data-toggle-prep]')
+  if (!checkbox) return
+  const meal = plannedMeals.find((item) => item.id === checkbox.dataset.togglePrep)
+  if (!meal) return
+  const tasks = meal.prep_tasks.map((task) => task.id === checkbox.dataset.taskId ? { ...task, completed: checkbox.checked } : task)
+  await savePrepTasks(meal, tasks)
+}
+
+async function handlePlannerSubmit(event) {
+  if (event.target.id === 'plan-meal-form') {
+    event.preventDefault()
+    const form = new FormData(event.target)
+    const mealId = event.target.dataset.mealId
+    const existing = plannedMeals.find((meal) => meal.id === mealId)
+    const entry = {
+      household_id: household.id,
+      recipe_id: form.get('recipe_id'),
+      planned_date: form.get('planned_date'),
+      meal_type: form.get('meal_type'),
+      multiplier: Number(form.get('multiplier')),
+      updated_at: new Date().toISOString(),
+    }
+    const repeatMode = form.get('repeat_mode')
+    const repeatUntil = repeatMode === 'once' ? entry.planned_date : form.get('repeat_until')
+    const weekdays = form.getAll('repeat_weekday').map(Number)
+    try {
+      if (repeatUntil < entry.planned_date || repeatUntil > addDays(planStartDate, 13)) {
+        throw new Error('Choose an end date between the start date and the end of this two-week plan.')
+      }
+      if (repeatMode === 'weekdays' && !weekdays.length) throw new Error('Select at least one weekday to repeat this meal.')
+      const dates = getRepeatDates(entry.planned_date, repeatUntil, repeatMode, weekdays)
+      const series = existing?.repeat_group_id
+        ? plannedMeals.filter((meal) => meal.repeat_group_id === existing.repeat_group_id)
+        : existing ? [existing] : []
+      const repeatGroupId = repeatMode === 'once' ? null : existing?.repeat_group_id || createIngredientId()
+      const seriesByDate = new Map(series.map((meal) => [meal.planned_date, meal]))
+      const entries = dates.map((date) => {
+        const previous = seriesByDate.get(date)
+        return {
+          ...entry,
+          id: previous?.id || createIngredientId(),
+          planned_date: date,
+          prep_tasks: previous?.prep_tasks || [],
+          created_by: previous?.created_by || session.user.id,
+          repeat_group_id: repeatGroupId,
+          repeat_mode: repeatMode,
+          repeat_until: repeatMode === 'once' ? null : repeatUntil,
+          repeat_weekdays: repeatMode === 'weekdays' ? weekdays : [],
+        }
+      })
+      const { error } = await supabase.from('meal_plan_entries').upsert(entries, { onConflict: 'id' })
+      if (error) throw error
+      const retainedIds = new Set(entries.map((item) => item.id))
+      const removedIds = series.filter((meal) => !retainedIds.has(meal.id)).map((meal) => meal.id)
+      if (removedIds.length) {
+        const { error: deleteError } = await supabase.from('meal_plan_entries').delete().in('id', removedIds).eq('household_id', household.id)
+        if (deleteError) throw deleteError
+      }
+    } catch (error) {
+      console.error('Could not save planned meal:', error)
+      showDialogMessage(document.querySelector('#plan-dialog'), `Could not save planned meal: ${error.message}`)
+      return
+    }
+    document.querySelector('#plan-dialog').close()
+    try {
+      await refreshPlanner()
+    } catch (error) {
+      console.error('Meal saved, but the planner could not be refreshed:', error)
+      showMessage(`Meal saved, but the planner could not be refreshed: ${error.message}`)
+    }
+  }
+  if (event.target.id === 'prep-task-form') {
+    event.preventDefault()
+    const formElement = event.target
+    const form = new FormData(formElement)
+    const title = form.get('title').trim()
+    if (!title) {
+      showDialogMessage(document.querySelector('#prep-task-dialog'), 'Enter a prep step before saving.')
+      return
+    }
+    const meal = plannedMeals.find((item) => item.id === formElement.dataset.mealId)
+    if (!meal) return
+    let dueAt
+    if (form.get('timing') === 'custom') dueAt = new Date(form.get('custom_due'))
+    else {
+      const taskDate = form.get('timing') === 'night-before' ? addDays(meal.planned_date, -1) : meal.planned_date
+      const hour = form.get('timing') === 'night-before' ? 19 : 8
+      dueAt = new Date(`${taskDate}T${String(hour).padStart(2, '0')}:00`)
+    }
+    if (Number.isNaN(dueAt.getTime())) {
+      showDialogMessage(document.querySelector('#prep-task-dialog'), 'Choose a valid date and time for this prep step.')
+      return
+    }
+    const task = { id: createIngredientId(), title, due_at: dueAt.toISOString(), completed: false }
+    const saved = await savePrepTasks(meal, [...meal.prep_tasks, task])
+    if (saved) document.querySelector('#prep-task-dialog').close()
+  }
+}
+
+async function savePrepTasks(meal, tasks) {
+  try {
+    const { error } = await supabase.from('meal_plan_entries').update({ prep_tasks: tasks, updated_at: new Date().toISOString() }).eq('id', meal.id).eq('household_id', household.id)
+    if (error) throw error
+  } catch (error) {
+    console.error('Could not save prep step:', error)
+    if (currentPage === 'planner') renderMealPlanner()
+    const prepDialog = document.querySelector('#prep-task-dialog')
+    if (prepDialog.open) showDialogMessage(prepDialog, `Could not save prep step: ${error.message}`)
+    else showMessage(`Could not save prep step: ${error.message}`)
+    return false
+  }
+
+  try {
+    await refreshPlanner()
+  } catch (error) {
+    console.error('Prep step saved, but the meal plan could not be refreshed:', error)
+    showMessage(`Prep step saved, but the meal plan could not be refreshed: ${error.message}`)
+  }
+  return true
+}
+
+async function refreshPlanner() {
+  await loadPlannedMeals()
+  renderMealPlanner()
+}
+
+async function loadGroceryState() {
+  const [checksResult, staplesResult, manualItemsResult, storesResult, notesResult] = await Promise.all([
+    supabase.from('grocery_list_checks').select('item_key').eq('household_id', household.id).eq('plan_start', planStartDate),
+    supabase.from('household_grocery_staples').select('ingredient_key').eq('household_id', household.id),
+    supabase.from('grocery_list_manual_items').select('id, name, quantity').eq('household_id', household.id).eq('plan_start', planStartDate).order('created_at'),
+    supabase.from('grocery_list_item_stores').select('item_key, store_name').eq('household_id', household.id).eq('plan_start', planStartDate),
+    supabase.from('grocery_list_item_notes').select('item_key, buy_as').eq('household_id', household.id).eq('plan_start', planStartDate),
+  ])
+  if (checksResult.error) throw checksResult.error
+  if (staplesResult.error) throw staplesResult.error
+  if (manualItemsResult.error) throw manualItemsResult.error
+  if (storesResult.error) throw storesResult.error
+  if (notesResult.error) throw notesResult.error
+  groceryChecks = new Set(checksResult.data.map((item) => item.item_key))
+  groceryStaples = new Set(staplesResult.data.map((item) => item.ingredient_key))
+  manualGroceryItems = manualItemsResult.data
+  groceryItemStores = new Map(storesResult.data.filter((item) => item.store_name).map((item) => [item.item_key, item.store_name]))
+  groceryBuyAsNotes = new Map(notesResult.data.filter((item) => item.buy_as).map((item) => [item.item_key, item.buy_as]))
+}
+
+function getGroceryItems() {
+  const items = new Map()
+  for (const meal of plannedMeals) {
+    const recipe = recipes.find((item) => item.id === meal.recipe_id)
+    if (!recipe) continue
+    for (const ingredient of recipe.ingredients || []) {
+      const name = (ingredient.name || '').trim().replace(/\\s+/g, ' ')
+      if (!name) continue
+      const amount = (ingredient.amount || '').trim()
+      const unit = (ingredient.unit || '').trim()
+      const prep = (ingredient.prep || '').trim()
+      const parsedAmount = parseIngredientAmount(amount)
+      const numericAmount = parsedAmount !== null && unit !== 'to taste'
+      const keyParts = [name.toLocaleLowerCase(), unit.toLocaleLowerCase(), prep.toLocaleLowerCase(), numericAmount ? '' : amount.toLocaleLowerCase()]
+      const itemKey = JSON.stringify(keyParts)
+      if (!items.has(itemKey)) {
+        items.set(itemKey, { key: itemKey, name, unit, prep, numeric: numericAmount, quantity: 0, amountText: amount, recipes: new Set() })
+      }
+      const item = items.get(itemKey)
+      if (numericAmount) item.quantity += parsedAmount * Number(meal.multiplier)
+      item.recipes.add(recipe.title)
+    }
+  }
+  return [...items.values()].sort((a, b) => a.name.localeCompare(b.name) || a.unit.localeCompare(b.unit))
+}
+
+function formatGroceryQuantity(item) {
+  if (item.unit === 'to taste') return 'to taste'
+  const amount = item.numeric ? formatIngredientAmount(item.quantity) : item.amountText
+  const unit = item.unit === 'count' ? 'whole' : item.unit
+  return [amount, unit].filter(Boolean).join(' ')
+}
+
+function renderGroceryItem(item, isStaple = false) {
+  const checked = groceryChecks.has(item.key)
+  const stapleKey = item.name.toLocaleLowerCase()
+  const source = item.manual ? 'Added manually' : [...item.recipes].join(', ')
+  const selectedStore = groceryItemStores.get(item.key) || defaultGroceryStore
+  const storeOptions = groceryStores.map((store) => [store, store]).concat([['Any store', 'Any store']])
+    .map(([value, label]) => `<option value="${escapeHtml(value)}" ${selectedStore === value ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')
+  const buyAs = groceryBuyAsNotes.get(item.key) || ''
+  return `<li class="grocery-item ${checked ? 'checked' : ''}"><div class="grocery-item-main"><label class="grocery-bought"><input type="checkbox" data-grocery-check="${escapeHtml(item.key)}" ${checked ? 'checked' : ''}><span class="grocery-item-copy"><strong>${escapeHtml(item.name)}${item.prep ? `, ${escapeHtml(item.prep)}` : ''}</strong><small>${escapeHtml(source)}</small></span></label><label class="grocery-buy-as">Buy as<input type="text" data-grocery-buy-as="${escapeHtml(item.key)}" maxlength="120" value="${escapeHtml(buyAs)}" placeholder="e.g. 1 container"></label></div><span class="grocery-quantity">${escapeHtml(formatGroceryQuantity(item))}</span><select class="grocery-store-select" data-grocery-store="${escapeHtml(item.key)}" aria-label="Store for ${escapeHtml(item.name)}">${storeOptions}</select><label class="grocery-staple"><input type="checkbox" data-grocery-staple="${escapeHtml(stapleKey)}" ${isStaple ? 'checked' : ''}><span>Usually have</span></label>${item.manual ? `<button class="grocery-remove" type="button" data-grocery-remove="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.name)}">Remove</button>` : ''}</li>`
+}
+
+function getGroceryGroups(items) {
+  const groups = new Map()
+  for (const item of items) {
+    const store = groceryItemStores.get(item.key) || defaultGroceryStore
+    if (!groups.has(store)) groups.set(store, [])
+    groups.get(store).push(item)
+  }
+  const storeOrder = [...groceryStores, 'Any store']
+  return [...groups.entries()].sort(([a], [b]) => storeOrder.indexOf(a) - storeOrder.indexOf(b))
+}
+
+function renderGrocerySections(items) {
+  return getGroceryGroups(items).map(([store, storeItems]) => `<section class="grocery-store-group"><h2>${escapeHtml(store)}<span>${storeItems.length}</span></h2><ul class="grocery-items">${storeItems.map((item) => renderGroceryItem(item, groceryStaples.has(item.name.toLocaleLowerCase()))).join('')}</ul></section>`).join('')
+}
+
+function renderGroceryPrintSections(items) {
+  return getGroceryGroups(items).map(([store, storeItems]) => `<section class="grocery-print-group"><h2>${escapeHtml(store)}</h2><ul>${storeItems.map((item) => `<li><span class="print-checkbox"></span><span>${escapeHtml(item.name)}${item.prep ? `, ${escapeHtml(item.prep)}` : ''}${groceryBuyAsNotes.has(item.key) ? `<small class="print-buy-as">Buy as: ${escapeHtml(groceryBuyAsNotes.get(item.key))}</small>` : ''}</span><span class="grocery-print-quantity">${escapeHtml(formatGroceryQuantity(item))}</span></li>`).join('')}</ul></section>`).join('')
+}
+
+function getGroceryShareText(items) {
+  const start = formatPlanDate(planStartDate, { month: 'short', day: 'numeric' })
+  const end = formatPlanDate(addDays(planStartDate, 13), { month: 'short', day: 'numeric', year: 'numeric' })
+  const sections = getGroceryGroups(items).map(([store, storeItems]) => `${store}\n${storeItems.map((item) => `${groceryChecks.has(item.key) ? '[x]' : '[ ]'} ${item.name}${formatGroceryQuantity(item) ? ` — ${formatGroceryQuantity(item)}` : ''}${groceryBuyAsNotes.has(item.key) ? ` (Buy as: ${groceryBuyAsNotes.get(item.key)})` : ''}`).join('\n')}`)
+  return `Gather grocery list (${start} – ${end})\n\n${sections.join('\n\n')}`
+}
+
+function downloadGroceryCsv(items) {
+  const escapeCsv = (value) => `"${String(value).replace(/"/g, '""')}"`
+  const rows = [['Item', 'Quantity', 'Buy as', 'Store', 'Status', 'Source'], ...items.map((item) => [item.name, formatGroceryQuantity(item), groceryBuyAsNotes.get(item.key) || '', groceryItemStores.get(item.key) || defaultGroceryStore, groceryChecks.has(item.key) ? 'Bought' : 'To buy', item.manual ? 'Added manually' : [...item.recipes].join(', ')])]
+  const csv = `\uFEFF${rows.map((row) => row.map(escapeCsv).join(',')).join('\r\n')}`
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `gather-grocery-${planStartDate}.csv`
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function renderGroceryList() {
+  const endDate = addDays(planStartDate, 13)
+  const items = [...getGroceryItems(), ...manualGroceryItems.map((item) => ({
+    id: item.id,
+    key: `manual:${item.id}`,
+    name: item.name,
+    unit: '',
+    prep: '',
+    numeric: false,
+    quantity: 0,
+    amountText: item.quantity,
+    recipes: new Set(),
+    manual: true,
+  }))].sort((a, b) => a.name.localeCompare(b.name))
+  const usuallyHaveItems = items.filter((item) => groceryStaples.has(item.name.toLocaleLowerCase()))
+  const shoppingItems = showUsuallyHave ? items : items.filter((item) => !groceryStaples.has(item.name.toLocaleLowerCase()))
+  const remainingItems = shoppingItems.filter((item) => !groceryChecks.has(item.key))
+  const remainingCount = remainingItems.length
+  const shareText = getGroceryShareText(shoppingItems)
+  const periodLabel = `${formatPlanDate(planStartDate, { month: 'short', day: 'numeric' })} – ${formatPlanDate(endDate, { month: 'short', day: 'numeric', year: 'numeric' })}`
+  document.querySelector('#main-content').innerHTML = `<div id="app-message" class="app-message" hidden></div><div class="page-heading planner-heading"><div><p class="eyebrow">A SIMPLE LIST FROM YOUR PLAN</p><h1>Grocery list</h1><p class="page-subtitle">Planned recipe ingredients and your own items, shared with your household.</p></div><button class="button button-secondary" type="button" id="refresh-grocery-list">Refresh list</button></div><div class="planner-period"><button class="button button-secondary" type="button" data-period-shift="-14" aria-label="Previous two weeks">← Previous</button><strong>${escapeHtml(periodLabel)}</strong><button class="button button-secondary" type="button" data-period-shift="14" aria-label="Next two weeks">Next →</button></div><form class="grocery-entry-form" id="add-manual-grocery-form"><label class="field">Item<input name="name" maxlength="120" required placeholder="e.g. Crackers"></label><label class="field">Quantity (optional)<input name="quantity" maxlength="80" placeholder="e.g. 1 box"></label><button class="button button-primary" type="submit">Add item</button></form><div class="grocery-share-actions" aria-label="Share or export grocery list"><button class="button button-secondary" type="button" id="share-grocery-list">Share…</button><button class="button button-secondary" type="button" id="email-grocery-list">Email</button><button class="button button-secondary" type="button" id="text-grocery-list">Text</button><button class="button button-secondary" type="button" id="download-grocery-csv">Download CSV</button><button class="button button-secondary" type="button" id="print-grocery-list">Print</button></div>${items.length ? `<div class="grocery-list-summary"><strong>${remainingCount} ${remainingCount === 1 ? 'item' : 'items'} to get</strong><label><input id="show-usually-have" type="checkbox" ${showUsuallyHave ? 'checked' : ''}> Show usually-have items (${usuallyHaveItems.length})</label></div>${shoppingItems.length ? `<div class="grocery-screen-list">${renderGrocerySections(shoppingItems)}</div>` : '<div class="empty-state grocery-empty"><h2>Your shopping list is clear</h2><p>All items are marked as usually have. Use the option above to show them.</p></div>'}` : `<div class="empty-state grocery-empty"><h2>Your list is empty</h2><p>Add an item above or plan recipes to build your shopping list.</p>${!plannedMeals.length ? '<button class="button button-primary" type="button" data-page="planner">Go to meal plan</button>' : ''}</div>`}<section class="grocery-print-view"><h1>Groceries</h1><p>${escapeHtml(periodLabel)}</p>${remainingItems.length ? `<div class="grocery-print-grid">${renderGroceryPrintSections(remainingItems)}</div>` : '<p>No items left to get.</p>'}</section><p class="save-status">Bought items, manual items, and usually-have settings are shared with your household.</p>`
+  const main = document.querySelector('#main-content')
+  main.querySelectorAll('[data-period-shift]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      planStartDate = addDays(planStartDate, Number(button.dataset.periodShift))
+      await showPage('grocery')
+    })
+  })
+  main.querySelector('[data-page="planner"]')?.addEventListener('click', () => showPage('planner'))
+  main.querySelector('#refresh-grocery-list')?.addEventListener('click', async () => {
+    try {
+      await loadPlannedMeals()
+      await loadGroceryState()
+      renderGroceryList()
+    } catch (error) {
+      console.error('Could not refresh grocery list:', error)
+      showMessage(`Could not refresh grocery list: ${error.message}`)
+    }
+  })
+  main.querySelector('#add-manual-grocery-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const submitButton = form.querySelector('[type="submit"]')
+    const formData = new FormData(form)
+    submitButton.disabled = true
+    try {
+      const { data, error } = await supabase.from('grocery_list_manual_items').insert({
+        household_id: household.id,
+        plan_start: planStartDate,
+        name: String(formData.get('name')).trim(),
+        quantity: String(formData.get('quantity') || '').trim(),
+      }).select('id, name, quantity').single()
+      if (error) throw error
+      manualGroceryItems.push(data)
+      renderGroceryList()
+      showMessage(`${data.name} added to the grocery list.`, 'success')
+    } catch (error) {
+      console.error('Could not add manual grocery item:', error)
+      showMessage(`Could not add item: ${error.message}`)
+      submitButton.disabled = false
+    }
+  })
+  main.querySelectorAll('[data-grocery-remove]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const itemId = button.dataset.groceryRemove
+      const itemKey = `manual:${itemId}`
+      button.disabled = true
+      try {
+        const { error: checkError } = await supabase.from('grocery_list_checks').delete().eq('household_id', household.id).eq('plan_start', planStartDate).eq('item_key', itemKey)
+        if (checkError) throw checkError
+        const { error: storeError } = await supabase.from('grocery_list_item_stores').delete().eq('household_id', household.id).eq('plan_start', planStartDate).eq('item_key', itemKey)
+        if (storeError) throw storeError
+        const { error: noteError } = await supabase.from('grocery_list_item_notes').delete().eq('household_id', household.id).eq('plan_start', planStartDate).eq('item_key', itemKey)
+        if (noteError) throw noteError
+        const { error } = await supabase.from('grocery_list_manual_items').delete().eq('household_id', household.id).eq('plan_start', planStartDate).eq('id', itemId)
+        if (error) throw error
+        groceryChecks.delete(itemKey)
+        manualGroceryItems = manualGroceryItems.filter((item) => item.id !== itemId)
+        renderGroceryList()
+        showMessage('Manual item removed.', 'success')
+      } catch (error) {
+        console.error('Could not remove manual grocery item:', error)
+        showMessage(`Could not remove item: ${error.message}`)
+        button.disabled = false
+      }
+    })
+  })
+  main.querySelector('#show-usually-have')?.addEventListener('change', (event) => {
+    showUsuallyHave = event.target.checked
+    renderGroceryList()
+  })
+  main.querySelector('#share-grocery-list').addEventListener('click', async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Gather grocery list', text: shareText })
+      else {
+        await navigator.clipboard.writeText(shareText)
+        showMessage('Grocery list copied to clipboard.', 'success')
+      }
+    } catch (error) {
+      if (error.name === 'AbortError') return
+      console.error('Could not share grocery list:', error)
+      showMessage(`Could not share list: ${error.message}`)
+    }
+  })
+  main.querySelector('#email-grocery-list').addEventListener('click', () => {
+    window.location.href = `mailto:?subject=${encodeURIComponent('Gather grocery list')}&body=${encodeURIComponent(shareText)}`
+  })
+  main.querySelector('#text-grocery-list').addEventListener('click', () => {
+    window.location.href = `sms:?body=${encodeURIComponent(shareText)}`
+  })
+  main.querySelector('#download-grocery-csv').addEventListener('click', () => downloadGroceryCsv(shoppingItems))
+  main.querySelector('#print-grocery-list').addEventListener('click', () => window.print())
+  main.onchange = handleGroceryChange
+}
+
+async function handleGroceryChange(event) {
+  const check = event.target.closest('[data-grocery-check]')
+  const staple = event.target.closest('[data-grocery-staple]')
+  const storeSelect = event.target.closest('[data-grocery-store]')
+  const buyAsInput = event.target.closest('[data-grocery-buy-as]')
+  if (!check && !staple && !storeSelect && !buyAsInput) return
+  try {
+    if (buyAsInput) {
+      const itemKey = buyAsInput.dataset.groceryBuyAs
+      const buyAs = buyAsInput.value.trim()
+      if (buyAs) {
+        const { error } = await supabase.from('grocery_list_item_notes').upsert({
+          household_id: household.id,
+          plan_start: planStartDate,
+          item_key: itemKey,
+          buy_as: buyAs,
+        }, { onConflict: 'household_id,plan_start,item_key' })
+        if (error) throw error
+        groceryBuyAsNotes.set(itemKey, buyAs)
+      } else {
+        const { error } = await supabase.from('grocery_list_item_notes').delete().eq('household_id', household.id).eq('plan_start', planStartDate).eq('item_key', itemKey)
+        if (error) throw error
+        groceryBuyAsNotes.delete(itemKey)
+      }
+      renderGroceryList()
+      return
+    }
+    if (storeSelect) {
+      const itemKey = storeSelect.dataset.groceryStore
+      const { error } = await supabase.from('grocery_list_item_stores').upsert({
+        household_id: household.id,
+        plan_start: planStartDate,
+        item_key: itemKey,
+        store_name: storeSelect.value || null,
+      }, { onConflict: 'household_id,plan_start,item_key' })
+      if (error) throw error
+      if (storeSelect.value) groceryItemStores.set(itemKey, storeSelect.value)
+      else groceryItemStores.delete(itemKey)
+      renderGroceryList()
+      return
+    }
+    if (check) {
+      const itemKey = check.dataset.groceryCheck
+      if (check.checked) {
+        const { error } = await supabase.from('grocery_list_checks').upsert({ household_id: household.id, plan_start: planStartDate, item_key: itemKey }, { onConflict: 'household_id,plan_start,item_key' })
+        if (error) throw error
+        groceryChecks.add(itemKey)
+      } else {
+        const { error } = await supabase.from('grocery_list_checks').delete().eq('household_id', household.id).eq('plan_start', planStartDate).eq('item_key', itemKey)
+        if (error) throw error
+        groceryChecks.delete(itemKey)
+      }
+    }
+    if (staple) {
+      const ingredientKey = staple.dataset.groceryStaple
+      if (staple.checked) {
+        const { error } = await supabase.from('household_grocery_staples').upsert({ household_id: household.id, ingredient_key: ingredientKey }, { onConflict: 'household_id,ingredient_key' })
+        if (error) throw error
+        groceryStaples.add(ingredientKey)
+      } else {
+        const { error } = await supabase.from('household_grocery_staples').delete().eq('household_id', household.id).eq('ingredient_key', ingredientKey)
+        if (error) throw error
+        groceryStaples.delete(ingredientKey)
+      }
+    }
+    renderGroceryList()
+  } catch (error) {
+    console.error('Could not update grocery list:', error)
+    showMessage(`Could not update grocery list: ${error.message}`)
+    try {
+      await loadGroceryState()
+      renderGroceryList()
+    } catch (reloadError) {
+      console.error('Could not reload grocery list state:', reloadError)
+    }
+  }
 }
 
 function getAllTags() {
@@ -252,7 +962,7 @@ function createIngredientId() {
 
 function ingredientRow(item = {}) {
   const id = item.id || createIngredientId()
-  return `<div class="ingredient-row"><input name="ingredient-id" type="hidden" value="${escapeHtml(id)}"><input name="ingredient-name" placeholder="e.g. lemon" value="${escapeHtml(item.name || '')}" required aria-label="Ingredient to buy"><input name="ingredient-amount" inputmode="decimal" placeholder="Amount" value="${escapeHtml(item.amount || '')}" aria-label="Amount"><select name="ingredient-unit" aria-label="Measurement unit">${['', 'count', 'cup', 'tbsp', 'tsp', 'ml', 'oz', 'lb', 'g', 'can', 'bunch', 'cloves', 'bag'].map((unit) => `<option value="${unit}" ${unit === (item.unit || '') ? 'selected' : ''}>${unit === '' ? 'unit' : unit === 'count' ? 'whole' : unit}</option>`).join('')}</select><input name="ingredient-prep" placeholder="Prep note (e.g. juiced)" value="${escapeHtml(item.prep || '')}" aria-label="Preparation note"><div class="ingredient-actions"><button class="move-ingredient" type="button" data-move="up" aria-label="Move ingredient up" title="Move up">↑</button><button class="move-ingredient" type="button" data-move="down" aria-label="Move ingredient down" title="Move down">↓</button><button class="remove-ingredient" type="button" aria-label="Remove ingredient">×</button></div></div>`
+  return `<div class="ingredient-row"><input name="ingredient-id" type="hidden" value="${escapeHtml(id)}"><input name="ingredient-name" placeholder="e.g. lemon" value="${escapeHtml(item.name || '')}" required aria-label="Ingredient to buy"><input name="ingredient-amount" inputmode="decimal" placeholder="Amount" value="${escapeHtml(item.amount || '')}" aria-label="Amount"><select name="ingredient-unit" aria-label="Measurement unit">${['', 'count', 'cup', 'tbsp', 'tsp', 'ml', 'oz', 'lb', 'g', 'can', 'bunch', 'cloves', 'bag', 'to taste'].map((unit) => `<option value="${unit}" ${unit === (item.unit || '') ? 'selected' : ''}>${unit === '' ? 'unit' : unit === 'count' ? 'whole' : unit}</option>`).join('')}</select><input name="ingredient-prep" placeholder="Prep note (e.g. juiced)" value="${escapeHtml(item.prep || '')}" aria-label="Preparation note"><div class="ingredient-actions"><button class="move-ingredient" type="button" data-move="up" aria-label="Move ingredient up" title="Move up">↑</button><button class="move-ingredient" type="button" data-move="down" aria-label="Move ingredient down" title="Move down">↓</button><button class="remove-ingredient" type="button" aria-label="Remove ingredient">×</button></div></div>`
 }
 
 function updateIngredientMoveButtons(rows) {
@@ -353,6 +1063,7 @@ function getScaledAmount(amount, multiplier) {
 }
 
 function formatIngredientQuantity(ingredient, multiplier = 1) {
+  if (ingredient.unit === 'to taste') return 'to taste'
   const scaledAmount = ingredient.amount ? getScaledAmount(ingredient.amount, multiplier) : ''
   const unit = ingredient.unit === 'count' ? 'whole' : ingredient.unit
   return [scaledAmount, unit].filter(Boolean).join(' ')
@@ -815,7 +1526,8 @@ document.addEventListener('submit', async (event) => {
     setBusy(true)
     try {
       const email = new FormData(event.target).get('email').trim()
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })
+      const redirectUrl = new URL(import.meta.env.BASE_URL, window.location.origin).toString()
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl } })
       if (error) throw error
       renderAuth('Check your email for a secure sign-in link. Open the link to continue to Gather.')
     } catch (error) {

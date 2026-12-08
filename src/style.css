@@ -199,6 +199,100 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 .sign-out-button { padding: 6px 0; border: 0; background: transparent; color: #7d867e; font-size: 11px; }
 #invite-code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
 @media (max-width: 700px) { .auth-card { padding: 25px 20px; } .setup-page { padding: 36px 18px; } .setup-grid { grid-template-columns: 1fr; } .topbar-right { gap: 8px; } .household-label { max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .invite-button { font-size: 10px; } .sign-out-button { display: none; } .theme-control { gap: 4px; font-size: 9px; } .theme-control > span { display: none; } .theme-control select { width: 66px; min-height: 32px; padding: 0 5px; font-size: 10px; } .auth-theme-control { top: 12px; right: 12px; } }
+.mobile-navigation { display: none; }
+.planner-heading { align-items: flex-start; }
+.planner-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.planner-period { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 18px; }
+.planner-period strong { color: #536257; font-size: 13px; text-align: center; }
+.meal-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.plan-day { min-width: 0; padding: 14px; border: 1px solid #e8ebe3; border-radius: 10px; background: #fff; }
+.plan-day > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #eef0eb; }
+.plan-day > header h2 { margin: 0; color: #46564a; font-family: Georgia, serif; font-size: 16px; font-weight: 550; }
+.plan-day > header span { color: #929a90; font-size: 10px; }
+.plan-day-empty { margin: 12px 0 4px; color: #a0a79f; font-size: 11px; }
+.plan-add-meal { margin-top: 5px; }
+.planned-meal { margin-top: 10px; padding: 10px; border: 1px solid #edf0e9; border-radius: 8px; background: #fbfcf9; }
+.planned-meal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.meal-type-label { color: #79917f; font-size: 9px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
+.planned-meal h3 { margin: 3px 0 0; color: #46564a; font-family: Georgia, serif; font-size: 14px; font-weight: 550; }
+.small-icon-button { width: 27px; height: 27px; font-size: 17px; }
+.planned-meal-meta { margin: 5px 0 0; color: #929a90; font-size: 10px; }
+.planned-prep-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.planned-prep-list li, .planned-prep-list label { display: flex; align-items: flex-start; gap: 7px; }
+.planned-prep-list li { justify-content: space-between; }
+.planned-prep-list label { min-width: 0; color: #647064; font-size: 10px; }
+.planned-prep-list input { flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--green); }
+.planned-prep-list label span { min-width: 0; overflow-wrap: anywhere; }
+.planned-prep-list small { display: block; margin-top: 2px; color: #929a90; font-size: 9px; }
+.planned-prep-list li.completed label span { color: #929a90; text-decoration: line-through; }
+.planned-prep-list li > button { padding: 0 3px; border: 0; background: transparent; color: #a07369; font-size: 16px; }
+.planned-meal-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #edf0e9; }
+.planned-meal-actions .text-button { margin: 0; font-size: 10px; }
+.remove-planned-meal { color: #a07369; }
+:root[data-theme="dark"] .planner-period strong { color: #dce8dd; }
+:root[data-theme="dark"] .plan-day { border-color: #39463d; background: #252f29; }
+:root[data-theme="dark"] .plan-day > header { border-color: #354139; }
+:root[data-theme="dark"] .plan-day > header h2, :root[data-theme="dark"] .planned-meal h3 { color: #dce8dd; }
+:root[data-theme="dark"] .plan-day > header span, :root[data-theme="dark"] .plan-day-empty, :root[data-theme="dark"] .planned-meal-meta, :root[data-theme="dark"] .planned-prep-list small { color: #a4afa6; }
+:root[data-theme="dark"] .planned-meal { border-color: #39463d; background: #202a24; }
+:root[data-theme="dark"] .planned-prep-list label { color: #c1ccc2; }
+:root[data-theme="dark"] .planned-meal-actions { border-color: #354139; }
+@media (max-width: 700px) { .mobile-navigation { display: flex; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: #fff; } .mobile-nav-item { min-height: 35px; padding: 0 12px; border: 1px solid transparent; border-radius: 18px; background: transparent; color: #748075; font-size: 11px; } .mobile-nav-item.active { border-color: #d7e4d8; background: var(--green-pale); color: var(--green-dark); font-weight: 700; } .meal-plan-grid { grid-template-columns: 1fr; } .planner-heading { gap: 12px; } .planner-heading-actions { width: 100%; } .planner-heading-actions .button { flex: 1; width: auto; } .planner-period { gap: 6px; margin-top: 20px; } .planner-period .button { min-height: 36px; padding: 0 9px; font-size: 10px; } .planner-period strong { font-size: 11px; } }
+:root[data-theme="dark"] .mobile-navigation { border-color: var(--line); background: #202a24; }
+:root[data-theme="dark"] .mobile-nav-item { color: #b4c0b6; }
+:root[data-theme="dark"] .mobile-nav-item.active { border-color: #49624d; background: #2d4333; color: #c0dec3; }
+.repeat-range { margin: -5px 0 16px; padding: 12px; border: 1px solid #e8ebe3; border-radius: 8px; background: #fbfcf9; }
+.repeat-range[hidden], .weekday-picker[hidden] { display: none; }
+.repeat-range .field { margin-bottom: 5px; }
+.weekday-picker { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 0; padding: 0; border: 0; }
+.weekday-picker legend { width: 100%; margin-bottom: 5px; color: #59665c; font-size: 11px; font-weight: 700; }
+.weekday-picker label { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 9px; border: 1px solid #e1e5dc; border-radius: 18px; background: white; color: #647064; font-size: 10px; }
+.weekday-picker input { accent-color: var(--green); }
+:root[data-theme="dark"] .repeat-range { border-color: #39463d; background: #202a24; }
+:root[data-theme="dark"] .weekday-picker legend { color: #b4c0b6; }
+:root[data-theme="dark"] .weekday-picker label { border-color: #46534a; background: #1d2621; color: #c1ccc2; }
+.grocery-list-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 10px; color: #58665b; font-size: 12px; }
+.grocery-list-summary label { display: inline-flex; align-items: center; gap: 6px; color: #7e887f; font-size: 10px; }
+.grocery-list-summary input, .grocery-empty input { accent-color: var(--green); }
+.grocery-entry-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) auto; align-items: end; gap: 12px; margin: 18px 0 12px; padding: 14px; border: 1px solid #e8ebe3; border-radius: 10px; background: #fff; }
+.grocery-entry-form .field { margin: 0; }
+.grocery-entry-form .button { min-height: 40px; }
+.grocery-share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.grocery-share-actions .button { min-height: 36px; padding: 0 12px; font-size: 11px; }
+.grocery-store-group { margin: 16px 0 22px; }
+.grocery-store-group h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #536354; font-size: 14px; }
+.grocery-store-group h2 span { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--green-pale); color: var(--green-dark); font-size: 10px; }
+.grocery-items { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.grocery-item { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(115px, 155px) auto auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #e8ebe3; border-radius: 9px; background: #fff; }
+.grocery-item-main { display: grid; min-width: 0; gap: 8px; }
+.grocery-bought { display: flex; min-width: 0; align-items: flex-start; gap: 10px; }
+.grocery-bought input { flex: 0 0 auto; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--green); }
+.grocery-item-copy { display: grid; min-width: 0; gap: 3px; }
+.grocery-item-copy strong { color: #46564a; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.grocery-item-copy small { color: #939c93; font-size: 9px; line-height: 1.4; }
+.grocery-buy-as { display: flex; align-items: center; gap: 7px; margin-left: 27px; color: #7e887f; font-size: 10px; }
+.grocery-buy-as input { width: min(100%, 220px); min-height: 30px; padding: 4px 8px; border: 1px solid #e1e4dc; border-radius: 6px; background: white; color: #46564a; font: inherit; }
+.grocery-buy-as input::placeholder { color: #a0a8a0; }
+.grocery-quantity { color: #6d7b6f; font-size: 11px; text-align: right; white-space: nowrap; }
+.grocery-store-select { width: 100%; min-width: 0; min-height: 32px; padding: 0 6px; border: 1px solid #e1e4dc; border-radius: 6px; background: white; color: #59645b; font-size: 10px; }
+.grocery-staple { display: flex; align-items: center; gap: 5px; color: #909890; font-size: 9px; white-space: nowrap; }
+.grocery-staple input { accent-color: var(--green); }
+.grocery-remove { padding: 5px 7px; border: 0; background: transparent; color: #a54f3d; font-size: 10px; }
+.grocery-item.checked .grocery-item-copy strong, .grocery-item.checked .grocery-quantity { color: #9aa39a; text-decoration: line-through; }
+.grocery-empty { margin-top: 20px; }
+.grocery-empty label { display: inline-flex; align-items: center; gap: 6px; color: #7e887f; font-size: 11px; }
+.grocery-print-view { display: none; }
+:root[data-theme="dark"] .grocery-list-summary { color: #dce8dd; }
+:root[data-theme="dark"] .grocery-list-summary label, :root[data-theme="dark"] .grocery-item-copy small, :root[data-theme="dark"] .grocery-staple, :root[data-theme="dark"] .grocery-empty label { color: #a4afa6; }
+:root[data-theme="dark"] .grocery-item, :root[data-theme="dark"] .grocery-entry-form { border-color: #39463d; background: #252f29; }
+:root[data-theme="dark"] .grocery-item-copy strong, :root[data-theme="dark"] .grocery-store-group h2 { color: #dce8dd; }
+:root[data-theme="dark"] .grocery-buy-as { color: #a4afa6; }
+:root[data-theme="dark"] .grocery-buy-as input, :root[data-theme="dark"] .grocery-store-select { border-color: #46534a; background: #1d2621; color: #e7eee8; }
+:root[data-theme="dark"] .grocery-quantity { color: #b4c0b6; }
+:root[data-theme="dark"] .grocery-item.checked .grocery-item-copy strong, :root[data-theme="dark"] .grocery-item.checked .grocery-quantity { color: #849087; }
+@media (max-width: 900px) { .grocery-item { grid-template-columns: minmax(0, 1fr) auto minmax(105px, 140px); } .grocery-staple { grid-column: 1 / 2; margin-left: 27px; } .grocery-remove { grid-column: 3; grid-row: 2; justify-self: end; } }
+@media (max-width: 700px) { .mobile-navigation { gap: 3px; justify-content: space-between; padding-right: 10px; padding-left: 10px; } .mobile-nav-item { padding: 0 8px; font-size: 10px; } .grocery-entry-form { grid-template-columns: 1fr; gap: 8px; } .grocery-entry-form .button { width: 100%; } .grocery-item { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 11px; } .grocery-buy-as { align-items: flex-start; flex-direction: column; gap: 4px; } .grocery-buy-as input { width: 100%; } .grocery-store-select { grid-column: 1 / -1; margin-left: 27px; width: calc(100% - 27px); } .grocery-staple { grid-column: 1 / -1; margin-left: 27px; } .grocery-remove { grid-column: 2; grid-row: auto; } .grocery-list-summary { align-items: flex-start; flex-direction: column; } }
+@media print { @page { margin: 0.55in; } body { background: white !important; color: #222 !important; font-family: Arial, sans-serif; } .topbar, .mobile-navigation, .sidebar, .page-heading, .planner-period, .grocery-entry-form, .grocery-share-actions, .grocery-list-summary, .grocery-screen-list, .grocery-empty, .save-status, #app-message { display: none !important; } .layout { display: block; min-height: 0; } .main-content { max-width: none; padding: 0; } .grocery-print-view { display: block; } .grocery-print-view > h1 { margin: 0; color: #28372c; font-family: Georgia, serif; font-size: 28pt; font-weight: 600; } .grocery-print-view > p { margin: 4px 0 18px; color: #666; font-size: 10pt; } .grocery-print-grid { columns: 2; column-gap: 0.35in; } .grocery-print-group { margin: 0 0 16px; break-inside: avoid; } .grocery-print-group h2 { margin: 0 0 5px; padding: 5px 7px; border-bottom: 2px solid #8a9b87; background: #eef1eb; color: #263a2b; font-size: 12pt; font-weight: 700; break-after: avoid; } .grocery-print-group ul { margin: 0; padding: 0; list-style: none; } .grocery-print-group li { display: grid; grid-template-columns: 13px minmax(0, 1fr) auto; align-items: start; gap: 6px; padding: 3px 2px; border-bottom: 1px solid #e5e5e5; font-size: 9.5pt; line-height: 1.25; break-inside: avoid; } .grocery-print-group li > span:nth-child(2) { display: grid; gap: 2px; } .print-buy-as { color: #555; font-size: 8pt; font-style: italic; } .print-checkbox { width: 10px; height: 10px; margin-top: 2px; border: 1px solid #666; } .grocery-print-quantity { padding-left: 5px; color: #555; text-align: right; white-space: nowrap; } }
 
 :root[data-theme="dark"] { color-scheme: dark; --ink: #e7eee8; --muted: #a4afa6; --line: #354139; --green: #83b38d; --green-dark: #a0c9a5; --green-pale: #293a2e; --cream: #302d25; --shadow: 0 8px 26px rgba(0, 0, 0, .28); color: var(--ink); background: #1d2621; }
 :root[data-theme="dark"] body { background: #1d2621; color: var(--ink); }
@@ -209,7 +303,7 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 :root[data-theme="dark"] .household-label, :root[data-theme="dark"] .nav-item, :root[data-theme="dark"] .page-subtitle, :root[data-theme="dark"] .card-description, :root[data-theme="dark"] .card-meta, :root[data-theme="dark"] .rating-filter-label, :root[data-theme="dark"] .result-count, :root[data-theme="dark"] .save-status, :root[data-theme="dark"] .field, :root[data-theme="dark"] .field-label, :root[data-theme="dark"] .field-hint, :root[data-theme="dark"] .optional, :root[data-theme="dark"] .detail-description, :root[data-theme="dark"] .detail-meta, :root[data-theme="dark"] .detail-ingredients li, :root[data-theme="dark"] .instructions, :root[data-theme="dark"] .instruction-steps, :root[data-theme="dark"] .rating-score, :root[data-theme="dark"] .rating-empty, :root[data-theme="dark"] .your-rating, :root[data-theme="dark"] .batch-control, :root[data-theme="dark"] .theme-control, :root[data-theme="dark"] .auth-description, :root[data-theme="dark"] .auth-footnote, :root[data-theme="dark"] .setup-card > p, :root[data-theme="dark"] .empty-state p, :root[data-theme="dark"] .photo-placeholder, :root[data-theme="dark"] .recipe-rating-panel h3 { color: #b4c0b6; }
 :root[data-theme="dark"] .nav-item.active { background: #2d4333; color: #b8d9bc; }
 :root[data-theme="dark"] .nav-heading, :root[data-theme="dark"] .nav-item.upcoming, :root[data-theme="dark"] .soon-label { color: #849087; }
-:root[data-theme="dark"] .search-box, :root[data-theme="dark"] .filter-chip, :root[data-theme="dark"] .rating-filter-label select, :root[data-theme="dark"] .theme-control select, :root[data-theme="dark"] .field input, :root[data-theme="dark"] .field textarea, :root[data-theme="dark"] .ingredient-row input, :root[data-theme="dark"] .ingredient-row select, :root[data-theme="dark"] .batch-control select, :root[data-theme="dark"] .instruction-reference-control select { border-color: #46534a; background: #1d2621; color: #e7eee8; }
+:root[data-theme="dark"] .search-box, :root[data-theme="dark"] .filter-chip, :root[data-theme="dark"] .rating-filter-label select, :root[data-theme="dark"] .theme-control select, :root[data-theme="dark"] .field input, :root[data-theme="dark"] .field select, :root[data-theme="dark"] .field textarea, :root[data-theme="dark"] .ingredient-row input, :root[data-theme="dark"] .ingredient-row select, :root[data-theme="dark"] .batch-control select, :root[data-theme="dark"] .instruction-reference-control select { border-color: #46534a; background: #1d2621; color: #e7eee8; }
 :root[data-theme="dark"] .search-box input { color: #e7eee8; }
 :root[data-theme="dark"] .search-box input::placeholder, :root[data-theme="dark"] .field input::placeholder, :root[data-theme="dark"] .field textarea::placeholder, :root[data-theme="dark"] .ingredient-row input::placeholder { color: #849087; }
 :root[data-theme="dark"] .filter-chip { color: #b4c0b6; }
