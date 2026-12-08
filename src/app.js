@@ -13,6 +13,9 @@ try {
   console.error('Could not read appearance preference:', error)
 }
 let session = null
+let authView = 'signin'
+let passwordRecoveryMode = false
+let authInitialized = false
 let household = null
 let householdRole = null
 let recipes = []
@@ -98,7 +101,20 @@ function setBusy(value) {
 }
 
 function renderAuth(message = '', messageType = 'success') {
-  app.innerHTML = `<main class="auth-page"><div class="auth-theme-control">${themeControl()}</div><a class="brand" href="#" aria-label="Gather"><span class="brand-mark">g</span><span>gather<span class="brand-period">.</span></span></a><section class="auth-card"><p class="eyebrow">A LITTLE INSPIRATION, EVERY DAY</p><h1>Your family recipe box</h1><p class="auth-description">Enter your email and we’ll send you a secure sign-in link. Open it from your email to continue.</p>${message ? `<p class="app-message ${messageType}">${escapeHtml(message)}</p>` : ''}${session ? '<button class="button button-secondary" id="sign-out" type="button">Sign out</button>' : '<form id="sign-in-form"><label class="field">Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><button class="button button-primary auth-submit" type="submit">Email me a sign-in link</button></form>'}<p class="auth-footnote">Your recipes are private to your household.</p></section></main>`
+  let content = ''
+  if (passwordRecoveryMode) {
+    content = `<p class="auth-description">Choose a password for your Gather account. You can use it to sign in on this phone without requesting another email link.</p><form id="update-password-form"><label class="field">New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label><button class="button button-primary auth-submit" type="submit">Save password</button></form>`
+  } else if (session) {
+    content = '<button class="button button-secondary" id="sign-out" type="button">Sign out</button>'
+  } else if (authView === 'recovery') {
+    content = `<p class="auth-description">Enter your account email and we’ll send a one-time password reset link.</p><form id="reset-password-form"><label class="field">Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><button class="button button-primary auth-submit" type="submit">Send password reset link</button></form><button class="text-button auth-mode-button" type="button" data-auth-view="signin">Back to sign in</button>`
+  } else {
+    content = `<p class="auth-description">Sign in with your password. Your session stays on this device so you can return to your list without requesting email each time.</p><form id="sign-in-form"><label class="field">Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button class="button button-primary auth-submit" type="submit">Sign in</button></form><div class="auth-alternatives"><button class="text-button" type="button" data-auth-view="recovery">Forgot password?</button><button class="text-button" type="button" data-auth-view="email">Use an email sign-in link</button></div>`
+  }
+  if (authView === 'email' && !passwordRecoveryMode && !session) {
+    content = `<p class="auth-description">Enter your email and we’ll send you a secure sign-in link. Open it from this device to continue.</p><form id="sign-in-form"><label class="field">Email address<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label><button class="button button-primary auth-submit" type="submit">Email me a sign-in link</button></form><button class="text-button auth-mode-button" type="button" data-auth-view="signin">Sign in with password</button>`
+  }
+  app.innerHTML = `<main class="auth-page"><div class="auth-theme-control">${themeControl()}</div><a class="brand" href="#" aria-label="Gather"><span class="brand-mark">g</span><span>gather<span class="brand-period">.</span></span></a><section class="auth-card"><p class="eyebrow">A LITTLE INSPIRATION, EVERY DAY</p><h1>${passwordRecoveryMode ? 'Set your password' : 'Your family recipe box'}</h1>${message ? `<p class="app-message ${messageType}" role="status">${escapeHtml(message)}</p>` : ''}${content}<p class="auth-footnote">Your recipes are private to your household.</p></section></main>`
 }
 
 function renderHouseholdSetup() {
@@ -1470,6 +1486,12 @@ async function handleSignOut() {
 
 document.addEventListener('click', async (event) => {
   if (event.target.closest('#sign-out')) handleSignOut()
+  const authViewButton = event.target.closest('[data-auth-view]')
+  if (authViewButton) {
+    authView = authViewButton.dataset.authView
+    renderAuth()
+    return
+  }
   const rateButton = event.target.closest('[data-rate][data-recipe-id]')
   if (rateButton) {
     rateButton.disabled = true
@@ -1525,14 +1547,57 @@ document.addEventListener('submit', async (event) => {
     if (busy) return
     setBusy(true)
     try {
-      const email = new FormData(event.target).get('email').trim()
-      const redirectUrl = new URL(import.meta.env.BASE_URL, window.location.origin).toString()
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl } })
-      if (error) throw error
-      renderAuth('Check your email for a secure sign-in link. Open the link to continue to Gather.')
+      const form = new FormData(event.target)
+      const email = String(form.get('email')).trim()
+      if (authView === 'email') {
+        const redirectUrl = new URL(import.meta.env.BASE_URL, window.location.origin).toString()
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl } })
+        if (error) throw error
+        renderAuth('Check your email for a sign-in link. Open it on this device to continue.')
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password: String(form.get('password')) })
+        if (error) throw error
+      }
     } catch (error) {
-      console.error('Could not send sign-in link:', error)
-      renderAuth(`Could not send sign-in link: ${error.message}`, 'error')
+      console.error(authView === 'email' ? 'Could not send sign-in link:' : 'Could not sign in:', error)
+      renderAuth(authView === 'email' ? `Could not send sign-in link: ${error.message}` : `Could not sign in: ${error.message}`, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (event.target.id === 'reset-password-form') {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    try {
+      const email = String(new FormData(event.target).get('email')).trim()
+      const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString()
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+      if (error) throw error
+      renderAuth('If an account exists for that address, a password reset email has been sent. Open it on this device to set your password.')
+    } catch (error) {
+      console.error('Could not send password reset email:', error)
+      renderAuth(`Could not send password reset email: ${error.message}`, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (event.target.id === 'update-password-form') {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    try {
+      const form = new FormData(event.target)
+      const password = String(form.get('password'))
+      if (password !== String(form.get('confirm_password'))) throw new Error('The passwords do not match.')
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) throw error
+      passwordRecoveryMode = false
+      authView = 'signin'
+      await loadHousehold()
+    } catch (error) {
+      console.error('Could not update password:', error)
+      renderAuth(`Could not update password: ${error.message}`, 'error')
     } finally {
       setBusy(false)
     }
@@ -1574,24 +1639,15 @@ async function initialize() {
     return
   }
   renderAuth()
-  const { data, error } = await supabase.auth.getSession()
-  if (error) {
-    console.error('Could not read sign-in session:', error)
-    renderAuth(`Could not connect to Supabase: ${error.message}`, 'error')
-    return
-  }
-  session = data.session
-  if (session) {
-    try {
-      await loadHousehold()
-    } catch (loadError) {
-      console.error('Could not load household data:', loadError)
-      app.innerHTML = `<main class="auth-page"><section class="auth-card"><h1>Could not load your kitchen</h1><p class="auth-description">${escapeHtml(loadError.message)}</p><p class="auth-footnote">Check that the database setup script has been run in Supabase, then reload this page.</p><button class="button button-secondary" id="sign-out" type="button">Sign out</button></section></main>`
-    }
-  }
-  supabase.auth.onAuthStateChange((_event, nextSession) => {
+  supabase.auth.onAuthStateChange((event, nextSession) => {
     const previousUserId = session?.user?.id
     session = nextSession
+    if (event === 'PASSWORD_RECOVERY') {
+      passwordRecoveryMode = true
+      renderAuth('Choose a password for your account.')
+      return
+    }
+    if (!authInitialized) return
     if (!session) {
       household = null
       householdRole = null
@@ -1607,6 +1663,26 @@ async function initialize() {
       })
     }, 0)
   })
+  const { data, error } = await supabase.auth.getSession()
+  if (error) {
+    console.error('Could not read sign-in session:', error)
+    renderAuth(`Could not connect to Supabase: ${error.message}`, 'error')
+    return
+  }
+  session = data.session
+  authInitialized = true
+  if (passwordRecoveryMode) {
+    renderAuth('Choose a password for your account.')
+    return
+  }
+  if (session) {
+    try {
+      await loadHousehold()
+    } catch (loadError) {
+      console.error('Could not load household data:', loadError)
+      app.innerHTML = `<main class="auth-page"><section class="auth-card"><h1>Could not load your kitchen</h1><p class="auth-description">${escapeHtml(loadError.message)}</p><p class="auth-footnote">Check that the database setup script has been run in Supabase, then reload this page.</p><button class="button button-secondary" id="sign-out" type="button">Sign out</button></section></main>`
+    }
+  }
 }
 
 initialize()

@@ -180,6 +180,9 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 .auth-card h1, .setup-page h1 { margin: 0 0 12px; color: var(--ink); font-family: Georgia, serif; font-size: 31px; font-weight: 500; }
 .auth-description { margin: 0 0 22px; color: #788279; font-size: 13px; line-height: 1.65; }
 .auth-submit { width: 100%; }
+.auth-alternatives { display: flex; justify-content: space-between; gap: 12px; margin-top: 15px; }
+.auth-mode-button { display: inline-block; margin-top: 14px; }
+.auth-alternatives .text-button, .auth-mode-button { font-size: 11px; }
 .auth-footnote { margin: 17px 0 0; color: #9aa198; font-size: 10px; text-align: center; }
 .app-message { margin: 14px 0; padding: 11px 13px; border: 1px solid #efdad4; border-radius: 8px; background: #fff6f3; color: #97503d; font-size: 12px; line-height: 1.5; }
 .app-message.success { border-color: #dce8d9; background: #f3f8f1; color: #4e7652; }

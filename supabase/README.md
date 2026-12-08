@@ -10,8 +10,8 @@
 8. For manually added grocery items, run `migrations/20261208120000_manual_grocery_items.sql` after the grocery-list migration.
 9. For store assignments on grocery items, run `migrations/20261208130000_grocery_item_stores.sql` after the manual grocery-items migration. Whole Foods is the default store; items can be reassigned individually.
 10. For optional purchase/package notes on grocery items, run `migrations/20261208140000_grocery_item_notes.sql` after the store-assignment migration.
-11. In **Authentication → URL Configuration**, set the Site URL to `https://gwinnc.github.io/RecipePlanner/` after deployment. Add `http://localhost:5173/**` and `https://gwinnc.github.io/RecipePlanner/**` to the Redirect URLs list.
-12. During development, the app uses Supabase's default magic-link email flow. Custom SMTP and OTP email-template changes are not required for local development.
+11. In **Authentication → URL Configuration**, set the Site URL to `https://gwinnc.github.io/RecipePlanner/` after deployment. Add `http://localhost:5173/**` and `https://gwinnc.github.io/RecipePlanner/**` to the Redirect URLs list. The app supports password sign-in, password recovery, and email sign-in links.
+12. During development, the app uses Supabase's default email flow. Custom SMTP and OTP email-template changes are not required for local development.
 13. Keep the Supabase project URL and publishable key in the local `.env.local` file at the project root. Never use a secret or `service_role` key in this browser app.
 14. GitHub Pages publishes a public website. Recipe and household data must remain protected by Supabase Auth and Row Level Security. The publishable key is designed for browser use; never use a secret or `service_role` key.
 15. In GitHub repository **Settings → Secrets and variables → Actions → Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` using the same public values as `.env.local`. The Pages workflow builds and deploys `master` when these variables are present.
