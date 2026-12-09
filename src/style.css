@@ -204,7 +204,7 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 .invite-button { min-height: 34px; padding: 0 11px; font-size: 11px; }
 .sign-out-button { padding: 6px 0; border: 0; background: transparent; color: #7d867e; font-size: 11px; }
 #invite-code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
-@media (max-width: 700px) { .auth-card { padding: 25px 20px; } .setup-page { padding: 36px 18px; } .setup-grid { grid-template-columns: 1fr; } .topbar-right { gap: 8px; } .household-label { max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .invite-button { font-size: 10px; } .sign-out-button { display: none; } .theme-control { gap: 4px; font-size: 9px; } .theme-control > span { display: none; } .theme-control select { width: 66px; min-height: 32px; padding: 0 5px; font-size: 10px; } .auth-theme-control { top: 12px; right: 12px; } }
+@media (max-width: 700px) { .auth-card { padding: 25px 20px; } .auth-card .field input { font-size: 16px; } .setup-page { padding: 36px 18px; } .setup-grid { grid-template-columns: 1fr; } .topbar-right { gap: 8px; } .household-label { max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .invite-button { font-size: 10px; } .sign-out-button { display: none; } .theme-control { gap: 4px; font-size: 9px; } .theme-control > span { display: none; } .theme-control select { width: 66px; min-height: 32px; padding: 0 5px; font-size: 10px; } .auth-theme-control { top: 12px; right: 12px; } }
 .mobile-navigation { display: none; }
 .planner-heading { align-items: flex-start; }
 .planner-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
