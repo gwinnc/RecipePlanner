@@ -109,7 +109,8 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 23px; }
 .dialog-heading .eyebrow { margin-bottom: 7px; }
 .dialog-heading h2 { margin: 0; color: var(--ink); font-family: Georgia, serif; font-size: 26px; font-weight: 500; }
-.icon-button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f2f3ee; color: #727c72; font-size: 22px; }
+.icon-button { display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #f2f3ee; color: #727c72; font-size: 22px; line-height: 1; }
+.dialog-heading .icon-button { padding-bottom: 4px; }
 .field { display: block; margin-bottom: 16px; color: #59665c; font-size: 11px; font-weight: 700; }
 .field input, .field textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 11px; border: 1px solid #e1e5dc; border-radius: 7px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 400; }
 .field textarea { resize: vertical; line-height: 1.55; }
@@ -132,10 +133,11 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 .ingredient-section-heading input { min-width: 0; flex: 1; padding: 5px 0; border: 0; border-bottom: 1px solid #e1e5dc; background: transparent; color: #46564a; font-family: Georgia, serif; font-size: 13px; font-weight: 600; }
 .remove-section { padding: 4px; border: 0; background: transparent; color: #a07369; font-size: 9px; }
 .ingredient-section-rows { display: grid; gap: 7px; }
-.ingredient-row { display: grid; grid-template-columns: minmax(0, 1fr) 68px 76px 76px; gap: 5px; }
+.ingredient-row { display: grid; grid-template-columns: minmax(0, 1fr) 68px 76px 76px; align-items: center; gap: 5px; }
 .ingredient-row input, .ingredient-row select { min-width: 0; height: 36px; padding: 0 7px; border: 1px solid #e1e5dc; border-radius: 6px; background: white; color: #4a574d; font-size: 10px; }
+.ingredient-row select[name="ingredient-unit"] { transform: translateY(3px); }
 .ingredient-row input[type="hidden"] { display: none; }
-.ingredient-row input[name="ingredient-prep"] { grid-column: 1 / 4; }
+.ingredient-row input[name="ingredient-prep"] { grid-column: 1 / -1; }
 .ingredient-row input::placeholder { color: #aab1a9; }
 .ingredient-actions { display: flex; grid-column: 4; grid-row: 1; align-items: center; justify-content: center; gap: 1px; }
 .move-ingredient, .remove-ingredient { width: 24px; min-height: 32px; padding: 0; border: 0; background: transparent; color: #718171; font-size: 14px; }
@@ -219,7 +221,7 @@ h1 { margin-bottom: 7px; color: var(--ink); font-family: Georgia, "Times New Rom
 .planned-meal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .meal-type-label { color: #79917f; font-size: 9px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
 .planned-meal h3 { margin: 3px 0 0; color: #46564a; font-family: Georgia, serif; font-size: 14px; font-weight: 550; }
-.small-icon-button { width: 27px; height: 27px; font-size: 17px; }
+.small-icon-button { flex-basis: 27px; width: 27px; height: 27px; font-size: 17px; }
 .planned-meal-meta { margin: 5px 0 0; color: #929a90; font-size: 10px; }
 .planned-prep-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .planned-prep-list li, .planned-prep-list label { display: flex; align-items: flex-start; gap: 7px; }
